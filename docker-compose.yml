@@ -1,0 +1,55 @@
+version: "3.8"
+
+services:
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: n8n
+    restart: always
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_BASIC_AUTH_ACTIVE=true
+      - N8N_BASIC_AUTH_USER=meu_usuario_admin
+      - N8N_BASIC_AUTH_PASSWORD=minha_senha_segura
+      - N8N_HOST=n8n.meudominio.com.br
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=https
+      - NODE_ENV=production
+      - N8N_SECURE_COOKIE=true
+      - WEBHOOK_URL=https://n8n.meudominio.com.br/
+      - VUE_APP_URL_BASE_API=https://n8n.meudominio.com.br/
+      - GENERIC_TIMEZONE=America/Sao_Paulo
+      - DB_TYPE=postgresdb
+      - DB_POSTGRESDB_HOST=postgres
+      - DB_POSTGRESDB_PORT=5432
+      - DB_POSTGRESDB_DATABASE=n8n
+      - DB_POSTGRESDB_USER=meu_usuario_db
+      - DB_POSTGRESDB_PASSWORD=minha_senha_db
+      - DB_POSTGRESDB_SCHEMA=public
+    volumes:
+      - n8n_data:/home/node/.n8n
+    networks:
+      - proxy
+
+  nginx-proxy-manager:
+    image: jc21/nginx-proxy-manager:latest
+    container_name: nginx-proxy-manager
+    restart: always
+    ports:
+      - "80:80"
+      - "81:81"
+      - "443:443"
+    volumes:
+      - nginx_data:/data
+      - nginx_letsencrypt:/etc/letsencrypt
+    networks:
+      - proxy
+
+volumes:
+  n8n_data:
+  nginx_data:
+  nginx_letsencrypt:
+
+networks:
+  proxy:
+    external: true

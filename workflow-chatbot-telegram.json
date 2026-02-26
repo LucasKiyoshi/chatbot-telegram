@@ -1,0 +1,560 @@
+{
+  "name": "Desafio Fase 2 - Bot de Clima no Telegram com N8N",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -96,
+        -16
+      ],
+      "id": "bfae615c-6217-48a1-a42c-c6f683fe5d6e",
+      "name": "Telegram Trigger",
+      "webhookId": "76b50b39-9030-4564-970b-0e34551c9460",
+      "credentials": {
+        "telegramApi": {
+          "id": "8LZRF3IYdqNjokq3",
+          "name": "FTR-Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=O usuario perguntou o clima. A cidade é {{ $json.cidade }} e a temperatura é {{ $json.temperatura }}°C. Escreva uma resposta curta e amigável em portugues do Brasil.\n--\n## REGRAS OBRIGATORIAS\n- Retorne APENAS um JSON válido, sem formatação markdown ou crases, apenas com a seguinte estrutura exata:\n  - {\\\"message\\\": \\\"sua mensagem amigável aqui\\\", \\\"ok\\\": true}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "temperature": 0.1
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        -32
+      ],
+      "id": "4db03f78-3444-41be-8b10-104fac4f7658",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "jd4ZTeVHiDq1ruOF",
+          "name": "Gemini API - Auto Gmail"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3fdb3f2c-bd99-4c2c-9b5e-2b804b52ce9b",
+              "name": "queue",
+              "value": "={{ $json.message.text.trim().toLowerCase().normalize(\"NFD\").replace(/[\\u0300-\\u036f]/g, \"\") }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        80,
+        -16
+      ],
+      "id": "e817b687-8714-437d-ba8d-9f823d9aef50",
+      "name": "Search Queue"
+    },
+    {
+      "parameters": {
+        "url": "https://api.openweathermap.org/data/2.5/weather",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $json.queue.split(\",\")[0].trim() }},br"
+            },
+            {
+              "name": "units",
+              "value": "metric"
+            },
+            {
+              "name": "lang",
+              "value": "pt_br"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        256,
+        -16
+      ],
+      "id": "5b6b0bc2-9375-45cf-9e9c-56c83923d2a2",
+      "name": "OpenWeather API",
+      "alwaysOutputData": false,
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "yID5lqNHcI5UqJ15",
+          "name": "Unnamed credential 2"
+        },
+        "httpBearerAuth": {
+          "id": "4nNzenA82RN0ljfz",
+          "name": "openweathermap"
+        },
+        "httpHeaderAuth": {
+          "id": "2ek9xelURsx4rlIV",
+          "name": "openweathermap"
+        },
+        "httpQueryAuth": {
+          "id": "MUHYcA5pd0xogLLW",
+          "name": "Query Auth account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "f93dd386-3efa-4852-96fc-b24af7d62258",
+              "leftValue": "={{ $json.cod }}",
+              "rightValue": 200,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        416,
+        -16
+      ],
+      "id": "04cb541e-b2ba-42c3-be33-4e6ea96cdaf8",
+      "name": "Check City Found"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "❌ Cidade não encontrada. Use o formato Cidade,UF (ex.: São Paulo,SP).",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        576,
+        80
+      ],
+      "id": "33684f58-568d-4c3a-8ccd-ffc43f191219",
+      "name": "Error Msg",
+      "webhookId": "dae5ee22-fc85-48f3-acd9-aad9c5f5fca2",
+      "credentials": {
+        "telegramApi": {
+          "id": "8LZRF3IYdqNjokq3",
+          "name": "FTR-Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d52377c0-8f57-4f8c-aea4-2419af862ddf",
+              "name": "cidade",
+              "value": "={{ $json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "02e5247c-3717-419d-a1f4-501fd5c68f60",
+              "name": "temperatura",
+              "value": "={{ Math.round($json.main.temp) }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        816,
+        -32
+      ],
+      "id": "d49cc3cc-9de2-44ef-8376-1b0e570e4f31",
+      "name": "Weather Data"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f88f90b2-da9b-4d4d-8f52-03a869491296",
+              "name": "message",
+              "value": "={{ JSON.parse($json.content.parts[0].text).message }}",
+              "type": "string"
+            },
+            {
+              "id": "ce3fd1d9-589a-4a7a-9a39-514e5c8624e4",
+              "name": "status",
+              "value": "={{ JSON.parse($json.content.parts[0].text).ok }}",
+              "type": "string"
+            },
+            {
+              "id": "1a9f34f1-f5e4-4135-a9b2-f2600678038e",
+              "name": "error",
+              "value": "={{ $json.error }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1248,
+        -32
+      ],
+      "id": "48315ce6-7d4b-48d5-a536-ead06ed0d42a",
+      "name": "JSON Response"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "865d9e19-0801-439f-b066-9d3ed260b5da",
+              "leftValue": "={{ $json.error }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1520,
+        -32
+      ],
+      "id": "744e8e9e-0cdd-4fb2-bdc5-b704b1078c65",
+      "name": "Check AI Success"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "=🌤️ {{ $json.message }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1824,
+        -48
+      ],
+      "id": "d1de4c19-e5ef-492d-8193-db7c34e9e480",
+      "name": "Send AI Msg",
+      "webhookId": "d2c66d2c-b8a4-4c4d-80c4-c340c15d7971",
+      "credentials": {
+        "telegramApi": {
+          "id": "8LZRF3IYdqNjokq3",
+          "name": "FTR-Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const cidade = $('Weather Data').first().json.cidade;\nconst temperatura = $('Weather Data').first().json.temperatura;\n\nconst mensagem = `🌤️ A temperatura em ${cidade} é de ${temperatura}°C.`;\n\nreturn {\n  message: mensagem,\n  ok: true\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1712,
+        112
+      ],
+      "id": "a9262bdb-bcf7-46cd-a6ac-c7e6a70e125d",
+      "name": "Fallback Msg"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.message }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1936,
+        112
+      ],
+      "id": "20d81992-222e-4c7d-b016-aa15b2822531",
+      "name": "Send Fallback Msg",
+      "webhookId": "d2c66d2c-b8a4-4c4d-80c4-c340c15d7971",
+      "credentials": {
+        "telegramApi": {
+          "id": "8LZRF3IYdqNjokq3",
+          "name": "FTR-Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Entrada e Validação\n```\nRecebe a mensagem do Telegram, formata (remove acentuação também) a busca e consulta a\nAPI da **OpenWeather**. Valida a resposta e trara erro 404 caso a cidade não seja encontrada.\n```",
+        "height": 496,
+        "width": 896,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -144,
+        -224
+      ],
+      "id": "9f0f7e05-a471-480d-b9f0-6a1a8d98d216",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Processamento com IA\n```\nExtrai os dados de temperatura e usa o Google Gemini para gerar\numa mensagem humanizada e amigavel. Faz o parse da resposta em\ntexto para umJSON legivel.\n```",
+        "height": 496,
+        "width": 624,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        768,
+        -224
+      ],
+      "id": "7158d342-3b0d-4b2c-aea8-7f364aa7aaae",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## Saída e Fallback\n```\nValida se a IA gerou a mensagem com sucesso e envia para o Telegram. Caso a \nIA falhe, o fluxo é desviado para um código de Fallback que gera a resposta \ndeterminística de segurança.\n```",
+        "height": 496,
+        "width": 736,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1408,
+        -224
+      ],
+      "id": "73919124-3b64-4a94-8d61-f67ea1c76c48",
+      "name": "Sticky Note2"
+    }
+  ],
+  "pinData": {
+    "Telegram Trigger": [
+      {
+        "json": {
+          "update_id": 440519134,
+          "message": {
+            "message_id": 25,
+            "from": {
+              "id": 8329136832,
+              "is_bot": false,
+              "first_name": "Lucas",
+              "last_name": "Kiyoshi",
+              "language_code": "pt-br"
+            },
+            "chat": {
+              "id": 8329136832,
+              "first_name": "Lucas",
+              "last_name": "Kiyoshi",
+              "type": "private"
+            },
+            "date": 1772062687,
+            "text": "São Paulo, SP"
+          }
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Search Queue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "JSON Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Queue": {
+      "main": [
+        [
+          {
+            "node": "OpenWeather API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenWeather API": {
+      "main": [
+        [
+          {
+            "node": "Check City Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check City Found": {
+      "main": [
+        [
+          {
+            "node": "Weather Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error Msg",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weather Data": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "JSON Response": {
+      "main": [
+        [
+          {
+            "node": "Check AI Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check AI Success": {
+      "main": [
+        [
+          {
+            "node": "Send AI Msg",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fallback Msg",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fallback Msg": {
+      "main": [
+        [
+          {
+            "node": "Send Fallback Msg",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "1df1a51c-9ce5-4185-9b15-05cb1d02cd71",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "b2ee5a5c1b70aba01290a32798af790d8fb314985e5399a4973a99d8ba35d073"
+  },
+  "id": "Fl07ThAyTld7dZuO",
+  "tags": [
+    {
+      "updatedAt": "2026-01-19T21:09:35.237Z",
+      "createdAt": "2026-01-19T21:09:35.237Z",
+      "id": "SqNj9iW3PJJ3mvOh",
+      "name": "FTR"
+    }
+  ]
+}
