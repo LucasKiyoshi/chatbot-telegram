@@ -2,6 +2,16 @@
 
 Este projeto consiste em um fluxo automatizado construído no n8n que atua como um chatbot no Telegram. O usuário envia o nome de uma cidade e o bot responde com a temperatura atual, arredondada e formatada de forma amigável.
 
+## 💬 Exemplo de Uso
+
+Veja como o bot responde na prática no Telegram:
+
+- **Usuário envia:** `São Paulo, SP`
+- **Bot responde:** `🌤️ A temperatura em São Paulo é de 25°C.`
+
+- **Usuário envia (Cidade Inexistente):** `Xubirubas`
+- **Bot responde:** `Sua mensagem de erro configurada (ex: Cidade não encontrada).`
+
 ## 🚀 Funcionalidades
 
 - Gatilho via mensagem de texto no Telegram.
@@ -15,9 +25,9 @@ Este projeto consiste em um fluxo automatizado construído no n8n que atua como 
 
 Para rodar este fluxo, você precisará de:
 
-1. Uma instância do [n8n](https://n8n.io/) rodando.
+1. Uma instância do [n8n](https://n8n.io/) rodando ou usando localmente via docker compose (Portainer).
 2. Um Token de Bot do Telegram (gerado via BotFather).
-3. Uma API Key da OpenWeatherMap.
+3. Uma API Key da OpenWeatherMap (Você pode criar uma conta gratuitamente e gerar a sua chave [clicando aqui](https://home.openweathermap.org/users/sign_up)).
 4. (Opcional) Uma API Key do Google Gemini.
 
 ## 🔑 Configuração das Credenciais (Variáveis Esperadas)
