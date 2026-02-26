@@ -43,4 +43,4 @@ Todo o ambiente deste projeto foi provisionado e configurado do zero por mim. A 
 
 1. Para fins de documentação e reprodutibilidade, disponibilizei neste repositório um arquivo `docker-compose.yml` base. Ele reflete a arquitetura real utilizada em produção (contemplando o n8n e o Nginx Proxy Manager para o proxy reverso e SSL).
 
-> **Aviso de Segurança:** O arquivo foi higienizado. Todas as informações sensíveis e credenciais reais (como domínios, usuários e senhas do banco de dados) foram substituídas por _placeholders_ genéricos (ex: `meu_usuario`, `minha_senha`) para manter as boas práticas de segurança.
+> **Aviso de Segurança:** O arquivo foi "higienizado"/limpo. Todas as informações sensíveis e credenciais reais (domínios, usuários e senhas do banco de dados) foram substituídas por _placeholders_ genéricos (`meu_usuario`, `minha_senha`) para manter as boas práticas de segurança.
